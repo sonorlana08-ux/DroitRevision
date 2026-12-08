@@ -1,0 +1,2610 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Roue des Révisions — Master 1 Droit Public</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(circle at top left, #fff1f5 0%, #fdf8fb 42%, #f5f3ff 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        /* Paillettes subtiles en arrière-plan */
+        .sparkle-bg {
+            background-image:
+                radial-gradient(rgba(244, 114, 182, 0.16) 1.5px, transparent 1.5px),
+                radial-gradient(rgba(167, 139, 250, 0.14) 1.5px, transparent 1.5px);
+            background-size: 36px 36px;
+            background-position: 0 0, 18px 18px;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(251, 207, 232, 0.7);
+            box-shadow: 0 12px 35px -10px rgba(219, 39, 119, 0.08), 0 4px 16px -4px rgba(15, 23, 42, 0.04);
+        }
+        .wheel-container {
+            position: relative;
+            width: 100%;
+            max-width: 315px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+        }
+        .wheel-pointer {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            filter: drop-shadow(0 4px 6px rgba(190, 24, 93, 0.25));
+            transition: transform 0.1s ease-out;
+        }
+        .wheel-pointer.tick {
+            transform: translateX(-50%) rotate(-12deg) scale(1.06);
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+        /* Scrollbar douce */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(253, 242, 248, 0.6);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(244, 114, 182, 0.45);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="sparkle-bg text-slate-800 antialiased selection:bg-rose-200 selection:text-rose-900">
+
+    <!-- Canvas plein écran pour les confettis/paillettes lors d'un tirage -->
+    <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Notification Toast flottante -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- En-tête -->
+    <header class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-3 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3 text-center sm:text-left">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-400 via-pink-400 to-violet-400 flex items-center justify-center text-white text-xl shadow-md shadow-rose-300/40 animate-float">
+                ✨
+            </div>
+            <div>
+                <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-rose-600 via-pink-600 to-violet-600 bg-clip-text text-transparent">
+                    La Roue des Révisions
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500 font-medium">
+                    Master 1 Droit Public • Matière, temps de révision & pause
+                </p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+            <button id="accountHeaderBtn" onclick="openAccountModal()" class="px-3.5 py-2 rounded-full bg-gradient-to-r from-rose-500 to-violet-500 hover:from-rose-600 hover:to-violet-600 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+                <span id="accountHeaderIcon">👤</span>
+                <span id="accountHeaderLabel">Connexion / Créer un compte</span>
+            </button>
+            <button id="soundToggleBtn" onclick="toggleSound()" class="px-3.5 py-2 rounded-full bg-white/85 hover:bg-white border border-rose-200/80 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+                <span id="soundIcon">🔊</span>
+                <span id="soundLabel">Son activé</span>
+            </button>
+            <button onclick="openResetModal()" class="px-3.5 py-2 rounded-full bg-white/85 hover:bg-rose-50 border border-rose-200/80 text-rose-600 text-xs sm:text-sm font-semibold shadow-sm transition">
+                ↺ Défaut
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-16 space-y-6">
+
+        <!-- Zone des 3 roues côte à côte -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+
+            <!-- ROUE 1 : MATIÈRE -->
+            <div class="glass-card rounded-3xl p-5 flex flex-col items-center justify-between">
+                <div class="w-full flex items-center justify-between mb-2">
+                    <span class="px-3 py-1 rounded-full bg-rose-100/80 text-rose-700 text-xs font-bold uppercase tracking-wider">
+                        Roue 1 • Matière
+                    </span>
+                    <span id="subjectCountBadge" class="text-xs font-medium text-slate-400">6 matières</span>
+                </div>
+
+                <div class="wheel-container my-1">
+                    <div id="pointerSubject" class="wheel-pointer">
+                        <svg width="32" height="38" viewBox="0 0 36 42" fill="none">
+                            <path d="M18 42L3.5 16C1.2 11.8 4.2 6.5 9 6.5H27C31.8 6.5 34.8 11.8 32.5 16L18 42Z" fill="#E11D48"/>
+                            <circle cx="18" cy="14" r="5" fill="#FFF1F2"/>
+                        </svg>
+                    </div>
+                    <canvas id="subjectWheelCanvas" class="w-full h-full rounded-full cursor-pointer" onclick="spinSingleWheel('subject')" title="Cliquer pour lancer cette roue"></canvas>
+                </div>
+
+                <div class="w-full mt-3 pt-2.5 border-t border-rose-100/80 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Matière tirée</p>
+                        <p id="selectedSubjectLabel" class="font-bold text-slate-800 text-sm truncate">Prête à tourner ✨</p>
+                    </div>
+                    <button id="spinSubjectBtn" onclick="spinSingleWheel('subject')" class="shrink-0 px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs border border-rose-200/80 transition active:scale-95">
+                        🎲 Relancer
+                    </button>
+                </div>
+            </div>
+
+            <!-- ROUE 2 : TEMPS DE RÉVISION -->
+            <div class="glass-card rounded-3xl p-5 flex flex-col items-center justify-between">
+                <div class="w-full flex items-center justify-between mb-2">
+                    <span class="px-3 py-1 rounded-full bg-violet-100/80 text-violet-700 text-xs font-bold uppercase tracking-wider">
+                        Roue 2 • Révision
+                    </span>
+                    <span id="durationCountBadge" class="text-xs font-medium text-slate-400">6 durées</span>
+                </div>
+
+                <div class="wheel-container my-1">
+                    <div id="pointerDuration" class="wheel-pointer">
+                        <svg width="32" height="38" viewBox="0 0 36 42" fill="none">
+                            <path d="M18 42L3.5 16C1.2 11.8 4.2 6.5 9 6.5H27C31.8 6.5 34.8 11.8 32.5 16L18 42Z" fill="#7C3AED"/>
+                            <circle cx="18" cy="14" r="5" fill="#F5F3FF"/>
+                        </svg>
+                    </div>
+                    <canvas id="durationWheelCanvas" class="w-full h-full rounded-full cursor-pointer" onclick="spinSingleWheel('duration')" title="Cliquer pour lancer cette roue"></canvas>
+                </div>
+
+                <div class="w-full mt-3 pt-2.5 border-t border-violet-100/80 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Temps de révision</p>
+                        <p id="selectedDurationLabel" class="font-bold text-slate-800 text-sm truncate">Prête à tourner ⏳</p>
+                    </div>
+                    <button id="spinDurationBtn" onclick="spinSingleWheel('duration')" class="shrink-0 px-3.5 py-2 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-600 font-semibold text-xs border border-violet-200/80 transition active:scale-95">
+                        🎲 Relancer
+                    </button>
+                </div>
+            </div>
+
+            <!-- ROUE 3 : TEMPS DE PAUSE -->
+            <div class="glass-card rounded-3xl p-5 flex flex-col items-center justify-between">
+                <div class="w-full flex items-center justify-between mb-2">
+                    <span class="px-3 py-1 rounded-full bg-teal-100/80 text-teal-700 text-xs font-bold uppercase tracking-wider">
+                        Roue 3 • Pause
+                    </span>
+                    <span id="breakCountBadge" class="text-xs font-medium text-slate-400">6 pauses</span>
+                </div>
+
+                <div class="wheel-container my-1">
+                    <div id="pointerBreak" class="wheel-pointer">
+                        <svg width="32" height="38" viewBox="0 0 36 42" fill="none">
+                            <path d="M18 42L3.5 16C1.2 11.8 4.2 6.5 9 6.5H27C31.8 6.5 34.8 11.8 32.5 16L18 42Z" fill="#0D9488"/>
+                            <circle cx="18" cy="14" r="5" fill="#F0FDFA"/>
+                        </svg>
+                    </div>
+                    <canvas id="breakWheelCanvas" class="w-full h-full rounded-full cursor-pointer" onclick="spinSingleWheel('break')" title="Cliquer pour lancer cette roue"></canvas>
+                </div>
+
+                <div class="w-full mt-3 pt-2.5 border-t border-teal-100/80 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Pause accordée</p>
+                        <p id="selectedBreakLabel" class="font-bold text-slate-800 text-sm truncate">Prête à tourner ☕</p>
+                    </div>
+                    <button id="spinBreakBtn" onclick="spinSingleWheel('break')" class="shrink-0 px-3.5 py-2 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-700 font-semibold text-xs border border-teal-200/80 transition active:scale-95">
+                        🎲 Relancer
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bouton central de lancement triple -->
+        <div class="flex flex-col items-center justify-center gap-2">
+            <button id="spinBothBtn" onclick="spinAllWheels()" class="group relative px-8 py-4 rounded-full bg-gradient-to-r from-rose-500 via-pink-500 to-violet-500 hover:from-rose-600 hover:via-pink-600 hover:to-violet-600 text-white font-bold text-base sm:text-lg shadow-xl shadow-rose-500/25 transition-all duration-200 hover:scale-105 active:scale-95 flex items-center gap-3">
+                <span class="text-xl group-hover:rotate-45 transition-transform duration-300">✨</span>
+                <span>Lancer les 3 roues !</span>
+                <span class="text-xl group-hover:-rotate-45 transition-transform duration-300">🎯</span>
+            </button>
+        </div>
+
+        <!-- Carte Résultat & Minuteur double mode (Révision / Pause) -->
+        <section id="resultTimerCard" class="glass-card rounded-3xl p-6 sm:p-7 transition-all duration-300">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+
+                <!-- Résultat complet du tirage -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-rose-100 to-violet-100 text-rose-700 text-xs font-bold">
+                        <span>🌸</span>
+                        <span>Programme de ta session</span>
+                    </div>
+
+                    <div id="resultPlaceholder" class="py-2">
+                        <h2 class="font-serif text-xl sm:text-2xl font-bold text-slate-800">
+                            Lance les roues pour découvrir ta session
+                        </h2>
+                        <p class="text-sm text-slate-500 mt-1">
+                            L'application tire au sort ta matière, ton temps de révision et ta pause méritée juste après.
+                        </p>
+                    </div>
+
+                    <div id="resultActiveDisplay" class="hidden space-y-3">
+                        <div class="p-4 rounded-2xl bg-white/95 border border-rose-100 shadow-xs space-y-2.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="resultColorDot" class="w-4 h-4 rounded-full shrink-0 shadow-xs"></span>
+                                <span class="text-xs font-bold uppercase tracking-wider text-rose-500">Matière</span>
+                                <h2 id="resultSubjectText" class="w-full font-serif text-xl sm:text-2xl font-bold text-slate-800 leading-snug">
+                                    Droit administratif approfondi
+                                </h2>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+                                <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-violet-50/80 border border-violet-100">
+                                    <span class="text-lg">📚</span>
+                                    <div>
+                                        <p class="text-[11px] font-semibold uppercase tracking-wider text-violet-500">Révision</p>
+                                        <p id="resultDurationText" class="text-sm font-bold text-violet-800">45 min</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-teal-50/80 border border-teal-100">
+                                    <span class="text-lg">☕</span>
+                                    <div>
+                                        <p class="text-[11px] font-semibold uppercase tracking-wider text-teal-600">Pause après</p>
+                                        <p id="resultBreakText" class="text-sm font-bold text-teal-800">10 min</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p id="encouragementText" class="text-xs sm:text-sm text-slate-600 italic">
+                            « Un pas après l'autre, chaque session te rapproche de la réussite ! »
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Minuteur intégré avec sélecteur Révision / Pause -->
+                <div class="lg:col-span-5">
+                    <div id="timerBox" class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white p-5 shadow-lg relative overflow-hidden transition-colors duration-300">
+                        <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-rose-500/20 blur-xl"></div>
+                        <div class="absolute -left-8 -bottom-8 w-28 h-28 rounded-full bg-violet-500/20 blur-xl"></div>
+
+                        <div class="relative z-10 flex flex-col items-center text-center">
+                            <!-- Onglets de mode du chrono : Révision vs Pause -->
+                            <div class="w-full grid grid-cols-2 gap-1 p-1 rounded-full bg-white/10 border border-white/10 mb-3">
+                                <button id="timerModeStudyBtn" onclick="setTimerMode('study')" class="py-1.5 px-3 rounded-full text-xs font-bold transition bg-rose-500 text-white shadow-xs">
+                                    📚 Session Révision
+                                </button>
+                                <button id="timerModeBreakBtn" onclick="setTimerMode('break')" class="py-1.5 px-3 rounded-full text-xs font-bold transition text-slate-300 hover:text-white">
+                                    ☕ Pause (<span id="breakPillMinutes">10</span> min)
+                                </button>
+                            </div>
+
+                            <div class="w-full flex items-center justify-between text-xs text-rose-200/90 font-semibold uppercase tracking-wider mb-1">
+                                <span id="timerTitleLabel">Chrono Révision</span>
+                                <span id="timerStatusBadge" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px]">En attente</span>
+                            </div>
+
+                            <div id="timerDisplay" class="font-mono text-4xl sm:text-5xl font-extrabold tracking-tight my-1.5 tabular-nums">
+                                45:00
+                            </div>
+
+                            <!-- Barre de progression -->
+                            <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden my-3">
+                                <div id="timerProgressBar" class="h-full bg-gradient-to-r from-rose-400 via-pink-400 to-violet-400 rounded-full transition-all duration-500" style="width: 100%"></div>
+                            </div>
+
+                            <!-- Option enchaînement automatique vers la pause -->
+                            <label class="flex items-center gap-2 text-[11px] text-slate-300 mb-3 cursor-pointer select-none">
+                                <input type="checkbox" id="autoChainBreakCheckbox" checked onchange="saveAutoChainPref()" class="rounded accent-rose-500">
+                                <span>Lancer automatiquement la pause à la fin de la révision</span>
+                            </label>
+
+                            <div class="flex items-center justify-center gap-2.5 w-full">
+                                <button id="timerStartPauseBtn" onclick="toggleTimer()" class="flex-1 py-2.5 px-4 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-400 hover:to-pink-400 text-white font-bold text-xs sm:text-sm shadow-md shadow-rose-500/30 transition active:scale-95">
+                                    ▶ Démarrer le chrono
+                                </button>
+                                <button onclick="resetTimer()" class="py-2.5 px-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm transition" title="Réinitialiser le minuteur">
+                                    ↺
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION PROGRESSION PAR MATIÈRE & COMPTE À REBOURS EXAMENS (COMPACT EN LIGNE) -->
+        <section class="glass-card rounded-3xl p-5 sm:p-7 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-rose-100 pb-4">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold uppercase tracking-wider">
+                            📅 Suivi & Examens
+                        </span>
+                        <h2 class="font-serif text-xl sm:text-2xl font-bold text-slate-800">
+                            Ma progression par matière
+                        </h2>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                        Suis ton avancement en heures ou en chapitres et le décompte en jours/heures jusqu'aux épreuves. Cliquez sur <strong>✏️ Modifier</strong> pour ajuster.
+                    </p>
+                </div>
+
+                <!-- Date d'examen commune rapide -->
+                <div class="flex flex-wrap items-center gap-2 bg-white/90 px-3.5 py-2.5 rounded-2xl border border-rose-100 shadow-2xs">
+                    <label for="globalExamDateInput" class="text-xs font-semibold text-slate-600 whitespace-nowrap">
+                        🎓 Date commune :
+                    </label>
+                    <input type="datetime-local" id="globalExamDateInput" onchange="applyGlobalExamDate(this.value)" class="text-xs font-semibold text-slate-700 bg-rose-50/70 border border-rose-200/80 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-rose-300">
+                </div>
+            </div>
+
+            <!-- Résumé global synthétique -->
+            <div id="progressSummaryBar" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <!-- Rempli dynamiquement -->
+            </div>
+
+            <!-- Liste en ligne des matières (1 ligne épurée par matière) -->
+            <div id="subjectProgressList" class="divide-y divide-rose-100/80 bg-white/80 rounded-2xl border border-rose-100/90 overflow-hidden shadow-2xs">
+                <!-- Rempli dynamiquement en JS -->
+            </div>
+        </section>
+
+        <!-- Panneau de personnalisation & Enregistrement permanent -->
+        <section class="glass-card rounded-3xl p-6 sm:p-7 space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h2 class="font-serif text-xl sm:text-2xl font-bold text-slate-800">Personnaliser & Enregistrer mes roues</h2>
+                        <span id="saveStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 text-xs font-semibold transition-all duration-300">
+                            <span id="saveStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            <span id="saveStatusText">Mode invité (connecte-toi pour sauvegarder en ligne)</span>
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                        Crée ton profil <strong>Email + Mot de passe</strong> une seule fois pour sauvegarder tes matières et progressions en permanence.
+                    </p>
+                </div>
+
+                <!-- Bouton explicite d'enregistrement + Compte + Export / Import -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button id="explicitSaveBtn" onclick="explicitSave()" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-rose-500/20 transition active:scale-95 flex items-center gap-2">
+                        <span>💾</span>
+                        <span>Enregistrer mes modifications</span>
+                    </button>
+                    <button onclick="openAccountModal()" class="px-4 py-2.5 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-semibold text-xs sm:text-sm shadow-sm transition active:scale-95 flex items-center gap-1.5">
+                        <span>🔐</span>
+                        <span id="secondaryAccountBtnText">Mon compte</span>
+                    </button>
+                    <button onclick="openTransferModal()" class="px-4 py-2.5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs sm:text-sm shadow-sm transition active:scale-95 flex items-center gap-1.5" title="Exporter ou importer un fichier JSON">
+                        <span>📲</span>
+                        <span>Export JSON</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sélecteur d'onglets : Matières / Révision / Pause -->
+            <div class="flex flex-wrap p-1 rounded-2xl bg-rose-100/60 border border-rose-200/60 w-full sm:w-auto self-start gap-1">
+                <button id="tabSubjectBtn" onclick="switchConfigTab('subject')" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-rose-600 shadow-xs">
+                    📚 Matières (<span id="tabSubjectCount">6</span>)
+                </button>
+                <button id="tabDurationBtn" onclick="switchConfigTab('duration')" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900">
+                    ⏱️ Temps révision (<span id="tabDurationCount">6</span>)
+                </button>
+                <button id="tabBreakBtn" onclick="switchConfigTab('break')" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900">
+                    ☕ Temps pause (<span id="tabBreakCount">6</span>)
+                </button>
+            </div>
+
+            <!-- Formulaire d'ajout -->
+            <form id="addItemForm" onsubmit="handleAddItem(event)" class="flex flex-col sm:flex-row gap-3 p-4 rounded-2xl bg-white/90 border border-rose-100">
+                <div class="flex-1">
+                    <label id="addInputLabel" for="newItemText" class="block text-xs font-semibold text-slate-500 mb-1">Nouvelle matière</label>
+                    <input type="text" id="newItemText" required maxlength="60" placeholder="Ex : Droit des contrats publics"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-rose-50/50 border border-rose-200/80 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:bg-white transition">
+                </div>
+
+                <div id="minutesInputWrapper" class="hidden sm:w-36">
+                    <label for="newItemMinutes" class="block text-xs font-semibold text-slate-500 mb-1">Minutes (chrono)</label>
+                    <input type="number" id="newItemMinutes" min="1" max="300" value="15"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-violet-50/50 border border-violet-200/80 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-300 focus:bg-white transition">
+                </div>
+
+                <div class="sm:w-24">
+                    <label for="newItemColor" class="block text-xs font-semibold text-slate-500 mb-1">Couleur</label>
+                    <div class="flex items-center gap-2 h-[42px]">
+                        <input type="color" id="newItemColor" value="#F9A8D4"
+                               class="w-full h-full rounded-xl cursor-pointer border border-rose-200 bg-white p-1">
+                    </div>
+                </div>
+
+                <div class="flex items-end">
+                    <button type="submit" class="w-full sm:w-auto px-5 py-2.5 h-[42px] rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-bold text-sm shadow-md shadow-rose-500/20 transition active:scale-95 whitespace-nowrap">
+                        + Ajouter
+                    </button>
+                </div>
+            </form>
+
+            <!-- Liste des éléments modifiables -->
+            <div id="configItemsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <!-- Généré dynamiquement en JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- MICRO-FENÊTRE (MODALE) DE MODIFICATION D'UNE MATIÈRE (PROGRESSION & DATE D'EXAMEN) -->
+    <div id="editProgressModal" onclick="if(event.target === this) closeEditProgressModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-100 space-y-5">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="modalSubjectDot" class="w-4 h-4 rounded-full shrink-0 shadow-xs"></span>
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-rose-500">Modifier le suivi</p>
+                        <h3 id="modalSubjectTitle" class="font-serif text-lg font-bold text-slate-800 truncate">Matière</h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeEditProgressModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                    ✕
+                </button>
+            </div>
+
+            <form id="editProgressForm" onsubmit="saveEditProgressModal(event)" class="space-y-4">
+                <input type="hidden" id="modalSubjectId">
+
+                <!-- Choix du mode de suivi -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5">Mode de suivi</label>
+                    <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 border border-slate-200/70">
+                        <button type="button" id="modalModeHoursBtn" onclick="setModalTrackingMode('hours')" class="py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-violet-700 shadow-xs">
+                            ⏱️ En heures
+                        </button>
+                        <button type="button" id="modalModeChaptersBtn" onclick="setModalTrackingMode('chapters')" class="py-2 px-3 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900">
+                            📖 En chapitres
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Champs Mode Heures (sans objectif total) -->
+                <div id="modalHoursFields" class="space-y-3 p-4 rounded-2xl bg-violet-50/50 border border-violet-100">
+                    <div class="flex items-center justify-between gap-3">
+                        <label for="modalHoursInput" class="text-xs font-bold text-slate-700">Temps déjà révisé (heures)</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="modalHoursInput" step="0.25" min="0" max="2000"
+                                   class="w-24 px-3 py-1.5 rounded-xl bg-white border border-violet-200 text-sm font-bold text-slate-800 text-right focus:outline-none focus:ring-2 focus:ring-violet-300">
+                            <span class="text-xs font-bold text-slate-500">h</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-1.5">
+                        <button type="button" onclick="adjustModalHours(-0.5)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 text-xs font-bold transition">-30m</button>
+                        <button type="button" onclick="adjustModalHours(0.5)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-violet-50 text-violet-700 border border-violet-200 text-xs font-bold transition">+30m</button>
+                        <button type="button" onclick="adjustModalHours(1)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-violet-50 text-violet-700 border border-violet-200 text-xs font-bold transition">+1h</button>
+                        <button type="button" onclick="adjustModalHours(2)" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition">+2h</button>
+                    </div>
+                </div>
+
+                <!-- Champs Mode Chapitres -->
+                <div id="modalChaptersFields" class="hidden space-y-3 p-4 rounded-2xl bg-rose-50/50 border border-rose-100">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="modalChaptersDoneInput" class="block text-xs font-bold text-slate-700 mb-1">Chapitres révisés</label>
+                            <input type="number" id="modalChaptersDoneInput" min="0" max="500"
+                                   class="w-full px-3 py-2 rounded-xl bg-white border border-rose-200 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-300">
+                        </div>
+                        <div>
+                            <label for="modalChaptersTotalInput" class="block text-xs font-bold text-slate-700 mb-1">Total chapitres</label>
+                            <input type="number" id="modalChaptersTotalInput" min="1" max="500"
+                                   class="w-full px-3 py-2 rounded-xl bg-white border border-rose-200 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-300">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Date et heure de l'épreuve -->
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label for="modalExamDateInput" class="text-xs font-bold text-slate-700">🎓 Date & heure de l'examen</label>
+                        <button type="button" onclick="document.getElementById('modalExamDateInput').value = ''" class="text-[11px] font-semibold text-slate-400 hover:text-rose-500">
+                            Effacer la date
+                        </button>
+                    </div>
+                    <input type="datetime-local" id="modalExamDateInput"
+                           class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-300">
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-1">
+                    <button type="button" onclick="closeEditProgressModal()" class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition">
+                        Annuler
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-rose-500 to-violet-500 hover:from-rose-600 hover:to-violet-600 text-white font-bold text-xs sm:text-sm shadow-md transition active:scale-95">
+                        ✓ Enregistrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modale Connexion / Création de Compte (Email + Mot de passe) -->
+    <div id="accountModal" onclick="if(event.target === this) closeAccountModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-rose-100 space-y-5">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold uppercase tracking-wider mb-1">
+                        🔐 Espace Personnel
+                    </span>
+                    <h3 class="font-serif text-xl font-bold text-slate-800">Sauvegarde sur ton compte</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Connecte-toi ou crée un profil avec ton email et un mot de passe pour retrouver toutes tes données après actualisation.
+                    </p>
+                </div>
+                <button type="button" onclick="closeAccountModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">✕</button>
+            </div>
+
+            <!-- Vue si déjà connecté -->
+            <div id="accountConnectedView" class="hidden p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-base shadow-xs">✓</div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Connecté en ligne</p>
+                        <p id="connectedEmailDisplay" class="font-bold text-slate-800 text-sm truncate">etudiant@exemple.fr</p>
+                    </div>
+                </div>
+                <p class="text-xs text-emerald-800 leading-relaxed">
+                    Toutes tes modifications (matières, couleurs, durées, heures révisées et dates d'examen) sont automatiquement synchronisées sur ce compte.
+                </p>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-emerald-200/70">
+                    <button type="button" onclick="forceSyncNow()" class="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                        🔄 Synchroniser maintenant
+                    </button>
+                    <button type="button" onclick="logoutAccount()" class="px-4 py-2 rounded-full bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold transition">
+                        Se déconnecter
+                    </button>
+                </div>
+            </div>
+
+            <!-- Vue formulaire Connexion / Inscription -->
+            <div id="accountAuthFormView" class="space-y-4">
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/70">
+                    <button type="button" id="authTabLoginBtn" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs font-bold transition bg-white text-rose-600 shadow-sm">
+                        🔑 Se connecter
+                    </button>
+                    <button type="button" id="authTabRegisterBtn" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900">
+                        ✨ Créer un compte
+                    </button>
+                </div>
+
+                <form id="accountForm" onsubmit="handleAccountSubmit(event)" class="space-y-3.5">
+                    <div>
+                        <label for="accountEmailInput" class="block text-xs font-bold text-slate-700 mb-1">Adresse email</label>
+                        <input type="email" id="accountEmailInput" required placeholder="prenom.nom@etudiant.fr"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-300">
+                    </div>
+
+                    <div>
+                        <label for="accountPasswordInput" class="block text-xs font-bold text-slate-700 mb-1">Mot de passe</label>
+                        <input type="password" id="accountPasswordInput" required minlength="4" placeholder="••••••••"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-300">
+                    </div>
+
+                    <p id="accountErrorMsg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+                    <button type="submit" id="accountSubmitBtn" class="w-full py-3 rounded-full bg-gradient-to-r from-rose-500 to-violet-500 hover:from-rose-600 hover:to-violet-600 text-white font-bold text-sm shadow-md transition active:scale-95">
+                        🔑 Me connecter et charger mes données
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Export / Import multi-appareils -->
+    <div id="transferModal" onclick="if(event.target === this) closeTransferModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-rose-100 space-y-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="font-serif text-xl font-bold text-slate-800">Sauvegarde & Transfert JSON</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Exporte ou importe manuellement ta configuration au format JSON.
+                    </p>
+                </div>
+                <button onclick="closeTransferModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                    ✕
+                </button>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-rose-50/60 border border-rose-100 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-rose-700">1. Exporter mes réglages</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="copyBackupCode()" class="px-3 py-1.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-xs transition">
+                            📋 Copier le code
+                        </button>
+                        <button onclick="downloadBackupFile()" class="px-3 py-1.5 rounded-full bg-white hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                            ⬇️ Fichier .json
+                        </button>
+                    </div>
+                </div>
+                <textarea id="exportBackupTextarea" readonly rows="3" class="w-full p-2.5 rounded-xl bg-white border border-rose-200/80 text-[11px] font-mono text-slate-600 focus:outline-none"></textarea>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-violet-50/60 border border-violet-100 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-violet-700">2. Restaurer depuis un code ou fichier</span>
+                    <label class="px-3 py-1.5 rounded-full bg-white hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs font-bold cursor-pointer transition">
+                        📂 Importer .json
+                        <input type="file" id="importFileInput" accept=".json,application/json" onchange="handleImportFile(event)" class="hidden">
+                    </label>
+                </div>
+                <textarea id="importBackupTextarea" rows="3" placeholder="Colle ici ton code de sauvegarde..." class="w-full p-2.5 rounded-xl bg-white border border-violet-200/80 text-[11px] font-mono text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-300"></textarea>
+                <div class="flex justify-end">
+                    <button onclick="importFromTextarea()" class="px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-xs transition">
+                        ✨ Charger cette sauvegarde
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale de confirmation personnalisée (Réinitialisation) -->
+    <div id="resetModal" onclick="if(event.target === this) closeResetModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-100 space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl">
+                ↺
+            </div>
+            <h3 class="font-serif text-xl font-bold text-slate-800">Restaurer les listes par défaut ?</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+                Tes matières de Master 1 Droit Public, durées de révision, pauses et suivis seront remis à leurs valeurs initiales.
+            </p>
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+                    Annuler
+                </button>
+                <button onclick="confirmResetDefaults()" class="px-5 py-2.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm shadow-md shadow-rose-500/20 transition">
+                    Oui, restaurer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DONNÉES PAR DÉFAUT & PERSISTANCE FIABLE
+        // ==========================================
+        const STORAGE_KEY = 'roue_revisions_data_v5';
+        const COOKIE_KEY = 'roue_rev_cfg';
+
+        const DEFAULT_SUBJECTS = [
+            { id: 's1', label: 'Droit administratif approfondi', color: '#F9A8D4' },
+            { id: 's2', label: 'Droit constitutionnel approfondi', color: '#C4B5FD' },
+            { id: 's3', label: 'Finances publiques', color: '#FDE68A' },
+            { id: 's4', label: 'Droit international public', color: '#99F6E4' },
+            { id: 's5', label: 'Droit de l’Union européenne', color: '#FBCFE8' },
+            { id: 's6', label: 'Contentieux administratif', color: '#BFDBFE' }
+        ];
+
+        const DEFAULT_DURATIONS = [
+            { id: 'd1', label: '20 min', minutes: 20, color: '#FBCFE8' },
+            { id: 'd2', label: '30 min', minutes: 30, color: '#DDD6FE' },
+            { id: 'd3', label: '45 min', minutes: 45, color: '#F9A8D4' },
+            { id: 'd4', label: '1 heure', minutes: 60, color: '#BAE6FD' },
+            { id: 'd5', label: '1h15', minutes: 75, color: '#FDE68A' },
+            { id: 'd6', label: '1h30', minutes: 90, color: '#A7F3D0' }
+        ];
+
+        const DEFAULT_BREAKS = [
+            { id: 'b1', label: '5 min', minutes: 5, color: '#99F6E4' },
+            { id: 'b2', label: '10 min', minutes: 10, color: '#BAE6FD' },
+            { id: 'b3', label: '15 min', minutes: 15, color: '#FBCFE8' },
+            { id: 'b4', label: '20 min', minutes: 20, color: '#FDE68A' },
+            { id: 'b5', label: '25 min', minutes: 25, color: '#DDD6FE' },
+            { id: 'b6', label: '30 min', minutes: 30, color: '#A7F3D0' }
+        ];
+
+        const ENCOURAGEMENTS = [
+            "« Chaque séance maîtrisée construit ta réussite en Master 1 ! »",
+            "« La régularité bat toujours l'intensité ponctuelle. Tu gères ! »",
+            "« Une notion après l'autre, ton raisonnement juridique s'affine. »",
+            "« Respire, concentre-toi sur ce créneau, la pause t'attend juste après ! »",
+            "« Excellent tirage : lance le chrono et reste pleinement focalisée ! »"
+        ];
+
+        function formatCurrentTime() {
+            const now = new Date();
+            return now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function getDefaultExamDateISO() {
+            const d = new Date(Date.now() + 21 * 24 * 60 * 60 * 1000);
+            d.setHours(9, 0, 0, 0);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function createDefaultProgress(subjects, examDate) {
+            const prog = {};
+            subjects.forEach((s) => {
+                prog[s.id] = {
+                    mode: 'hours',
+                    hoursDone: 0,
+                    chaptersDone: 0,
+                    chaptersTotal: 10,
+                    examDate: examDate || getDefaultExamDateISO()
+                };
+            });
+            return prog;
+        }
+
+        function encodeUtf8Base64(str) {
+            try {
+                const bytes = new TextEncoder().encode(str);
+                let bin = '';
+                bytes.forEach((b) => { bin += String.fromCharCode(b); });
+                return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function decodeUtf8Base64(b64) {
+            try {
+                let norm = b64.replace(/-/g, '+').replace(/_/g, '/');
+                while (norm.length % 4) norm += '=';
+                const bin = atob(norm);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return new TextDecoder().decode(bytes);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function readCookieState() {
+            try {
+                const match = document.cookie.split('; ').find((row) => row.startsWith(COOKIE_KEY + '='));
+                if (!match) return null;
+                const decoded = decodeUtf8Base64(decodeURIComponent(match.split('=')[1]));
+                return decoded ? JSON.parse(decoded) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function writeCookieState(compactPayload) {
+            try {
+                const encoded = encodeURIComponent(encodeUtf8Base64(JSON.stringify(compactPayload)));
+                if (encoded.length < 3800) {
+                    document.cookie = `${COOKIE_KEY}=${encoded}; path=/; max-age=31536000; SameSite=Lax`;
+                }
+            } catch (e) {}
+        }
+
+        function ensureProgressIntegrity(dataObj) {
+            const fallbackDate = dataObj.globalExamDate || getDefaultExamDateISO();
+            if (!dataObj.globalExamDate) dataObj.globalExamDate = fallbackDate;
+            if (!dataObj.progress || typeof dataObj.progress !== 'object') {
+                dataObj.progress = {};
+            }
+            dataObj.subjects.forEach((s) => {
+                if (!dataObj.progress[s.id]) {
+                    dataObj.progress[s.id] = {
+                        mode: 'hours',
+                        hoursDone: 0,
+                        chaptersDone: 0,
+                        chaptersTotal: 10,
+                        examDate: fallbackDate
+                    };
+                } else {
+                    const p = dataObj.progress[s.id];
+                    if (p.mode !== 'hours' && p.mode !== 'chapters') p.mode = 'hours';
+                    if (typeof p.hoursDone !== 'number' || isNaN(p.hoursDone)) p.hoursDone = 0;
+                    if (typeof p.chaptersDone !== 'number' || isNaN(p.chaptersDone)) p.chaptersDone = 0;
+                    if (typeof p.chaptersTotal !== 'number' || isNaN(p.chaptersTotal) || p.chaptersTotal < 1) p.chaptersTotal = 10;
+                    if (!p.examDate) p.examDate = fallbackDate;
+                }
+            });
+            return dataObj;
+        }
+
+        function hydrateFromCompact(compact) {
+            if (!compact?.s?.length || !compact?.d?.length || !compact?.b?.length) return null;
+            const defaultDate = compact.g || getDefaultExamDateISO();
+            const subjects = compact.s.map((x, idx) => ({ id: x[2] || ('s_' + idx), label: x[0], color: x[1] }));
+            const progress = {};
+            if (compact.p) {
+                subjects.forEach((s, idx) => {
+                    const rawP = compact.p[s.id] || compact.p[idx];
+                    if (Array.isArray(rawP)) {
+                        progress[s.id] = {
+                            mode: rawP[0] === 'c' ? 'chapters' : 'hours',
+                            hoursDone: Number(rawP[1]) || 0,
+                            chaptersDone: Number(rawP[2]) || 0,
+                            chaptersTotal: Math.max(1, Number(rawP[3]) || 10),
+                            examDate: rawP[4] || defaultDate
+                        };
+                    }
+                });
+            }
+            return ensureProgressIntegrity({
+                subjects,
+                durations: compact.d.map((x, idx) => ({ id: 'd_' + idx, label: x[0], minutes: x[1], color: x[2] })),
+                breaks: compact.b.map((x, idx) => ({ id: 'b_' + idx, label: x[0], minutes: x[1], color: x[2] })),
+                progress,
+                globalExamDate: defaultDate,
+                preferences: { soundEnabled: true, autoChainBreak: true },
+                updatedAt: formatCurrentTime(),
+                updatedTimestamp: compact.t || Date.now()
+            });
+        }
+
+        function loadData() {
+            const candidates = [];
+
+            // 1. localStorage
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('roue_revisions_data_v4');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed?.subjects?.length && parsed?.durations?.length && parsed?.breaks?.length) {
+                        candidates.push(ensureProgressIntegrity(parsed));
+                    }
+                }
+            } catch (e) {}
+
+            // 2. window.name
+            try {
+                if (window.name && window.name.startsWith('ROUE_REV_STATE:')) {
+                    const parsedName = JSON.parse(window.name.slice('ROUE_REV_STATE:'.length));
+                    if (parsedName?.subjects?.length && parsedName?.durations?.length && parsedName?.breaks?.length) {
+                        candidates.push(ensureProgressIntegrity(parsedName));
+                    }
+                }
+            } catch (e) {}
+
+            // 3. Cookie persistant
+            const cookieCompact = readCookieState();
+            if (cookieCompact) {
+                const hydratedCookie = hydrateFromCompact(cookieCompact);
+                if (hydratedCookie) candidates.push(hydratedCookie);
+            }
+
+            // 4. URL Hash (#cfg=...)
+            try {
+                const hash = window.location.hash || '';
+                const match = hash.match(/cfg=([A-Za-z0-9\-_]+)/);
+                if (match && match[1]) {
+                    const decoded = decodeUtf8Base64(match[1]);
+                    if (decoded) {
+                        const hydratedHash = hydrateFromCompact(JSON.parse(decoded));
+                        if (hydratedHash) candidates.push(hydratedHash);
+                    }
+                }
+            } catch (e) {}
+
+            if (candidates.length > 0) {
+                candidates.sort((a, b) => (b.updatedTimestamp || 0) - (a.updatedTimestamp || 0));
+                return candidates[0];
+            }
+
+            const initialSubjects = JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
+            const defaultExamDate = getDefaultExamDateISO();
+            return {
+                subjects: initialSubjects,
+                durations: JSON.parse(JSON.stringify(DEFAULT_DURATIONS)),
+                breaks: JSON.parse(JSON.stringify(DEFAULT_BREAKS)),
+                progress: createDefaultProgress(initialSubjects, defaultExamDate),
+                globalExamDate: defaultExamDate,
+                preferences: {
+                    soundEnabled: true,
+                    autoChainBreak: true
+                },
+                updatedAt: null,
+                updatedTimestamp: 0
+            };
+        }
+
+        let appData = loadData();
+        let activeConfigTab = 'subject';
+        let soundEnabled = appData.preferences?.soundEnabled !== undefined ? appData.preferences.soundEnabled : true;
+        let saveDebounceTimer = null;
+        let currentAccount = null; // { email, accountId, passwordHash }
+        let activeAuthTab = 'login';
+
+        function buildCompactState() {
+            const compactProg = {};
+            appData.subjects.forEach((s) => {
+                const p = appData.progress?.[s.id];
+                if (p) {
+                    compactProg[s.id] = [
+                        p.mode === 'chapters' ? 'c' : 'h',
+                        p.hoursDone || 0,
+                        p.chaptersDone || 0,
+                        p.chaptersTotal || 10,
+                        p.examDate || ''
+                    ];
+                }
+            });
+            return {
+                s: appData.subjects.map((x) => [x.label, x.color, x.id]),
+                d: appData.durations.map((x) => [x.label, x.minutes, x.color]),
+                b: appData.breaks.map((x) => [x.label, x.minutes, x.color]),
+                p: compactProg,
+                g: appData.globalExamDate || '',
+                t: appData.updatedTimestamp || Date.now()
+            };
+        }
+
+        function syncUrlHash() {
+            try {
+                const encoded = encodeUtf8Base64(JSON.stringify(buildCompactState()));
+                if (encoded) {
+                    window.history.replaceState(null, '', '#cfg=' + encoded);
+                }
+            } catch (e) {}
+        }
+
+        function saveData(silent = false) {
+            ensureProgressIntegrity(appData);
+            appData.updatedAt = formatCurrentTime();
+            appData.updatedTimestamp = Date.now();
+            appData.preferences = {
+                soundEnabled,
+                autoChainBreak: document.getElementById('autoChainBreakCheckbox')?.checked ?? true
+            };
+
+            const serialized = JSON.stringify(appData);
+            try {
+                localStorage.setItem(STORAGE_KEY, serialized);
+            } catch (e) {}
+            try {
+                window.name = 'ROUE_REV_STATE:' + serialized;
+            } catch (e) {}
+            writeCookieState(buildCompactState());
+            syncUrlHash();
+
+            if (typeof window.saveToCloudStorage === 'function') {
+                clearTimeout(saveDebounceTimer);
+                saveDebounceTimer = setTimeout(() => {
+                    window.saveToCloudStorage(appData);
+                }, 150);
+            }
+
+            if (currentAccount) {
+                updateSaveBadge(`Enregistré sur ${currentAccount.email} • ${appData.updatedAt}`, !silent);
+            } else {
+                updateSaveBadge(`Non connecté • Clique sur "Connexion" pour enregistrer`, !silent);
+            }
+        }
+
+        window.addEventListener('beforeunload', () => {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                window.name = 'ROUE_REV_STATE:' + JSON.stringify(appData);
+            } catch (e) {}
+        });
+
+        function explicitSave() {
+            const activeEl = document.activeElement;
+            if (activeEl && activeEl.tagName === 'INPUT') {
+                activeEl.blur();
+            }
+
+            if (!currentAccount) {
+                saveData(false);
+                openAccountModal('register');
+                showToast('Connecte-toi ou crée un compte pour sauvegarder en ligne 🔐');
+                return;
+            }
+
+            saveData(false);
+            if (typeof window.saveToCloudStorage === 'function') {
+                window.saveToCloudStorage(appData, true);
+            }
+            const btn = document.getElementById('explicitSaveBtn');
+            if (btn) {
+                btn.classList.add('ring-4', 'ring-rose-300/60');
+                setTimeout(() => btn.classList.remove('ring-4', 'ring-rose-300/60'), 700);
+            }
+            showToast(`Sauvegardé sur ton compte (${currentAccount.email}) ! 💾✨`);
+        }
+
+        function updateSaveBadge(text, highlight = false) {
+            const badge = document.getElementById('saveStatusBadge');
+            const dot = document.getElementById('saveStatusDot');
+            const label = document.getElementById('saveStatusText');
+            if (!badge || !label) return;
+            label.textContent = text;
+            if (currentAccount) {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-semibold transition-all duration-300';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 text-xs font-semibold transition-all duration-300';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+            }
+            if (highlight) {
+                badge.classList.add('scale-105');
+                setTimeout(() => {
+                    badge.classList.remove('scale-105');
+                }, 450);
+            }
+        }
+
+        // ==========================================
+        // 2 BIS. GESTION DU COMPTE EMAIL + MOT DE PASSE
+        // ==========================================
+        function updateAccountUI() {
+            const headerBtn = document.getElementById('accountHeaderBtn');
+            const headerIcon = document.getElementById('accountHeaderIcon');
+            const headerLabel = document.getElementById('accountHeaderLabel');
+            const secondaryBtnText = document.getElementById('secondaryAccountBtnText');
+            const connectedView = document.getElementById('accountConnectedView');
+            const formView = document.getElementById('accountAuthFormView');
+            const emailDisplay = document.getElementById('connectedEmailDisplay');
+
+            if (currentAccount) {
+                if (headerBtn) {
+                    headerBtn.className = 'px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
+                }
+                if (headerIcon) headerIcon.textContent = '🟢';
+                if (headerLabel) headerLabel.textContent = currentAccount.email;
+                if (secondaryBtnText) secondaryBtnText.textContent = 'Compte connecté';
+                if (connectedView) connectedView.classList.remove('hidden');
+                if (formView) formView.classList.add('hidden');
+                if (emailDisplay) emailDisplay.textContent = currentAccount.email;
+            } else {
+                if (headerBtn) {
+                    headerBtn.className = 'px-3.5 py-2 rounded-full bg-gradient-to-r from-rose-500 to-violet-500 hover:from-rose-600 hover:to-violet-600 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
+                }
+                if (headerIcon) headerIcon.textContent = '👤';
+                if (headerLabel) headerLabel.textContent = 'Connexion / Créer un compte';
+                if (secondaryBtnText) secondaryBtnText.textContent = 'Connexion / Compte';
+                if (connectedView) connectedView.classList.add('hidden');
+                if (formView) formView.classList.remove('hidden');
+            }
+        }
+
+        function openAccountModal(defaultTab = 'login') {
+            const errEl = document.getElementById('accountErrorMsg');
+            if (errEl) errEl.classList.add('hidden');
+            updateAccountUI();
+            if (!currentAccount) {
+                switchAuthTab(defaultTab);
+            }
+            const modal = document.getElementById('accountModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAccountModal() {
+            const modal = document.getElementById('accountModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchAuthTab(tab) {
+            activeAuthTab = tab === 'register' ? 'register' : 'login';
+            const loginBtn = document.getElementById('authTabLoginBtn');
+            const regBtn = document.getElementById('authTabRegisterBtn');
+            const submitBtn = document.getElementById('accountSubmitBtn');
+            const errEl = document.getElementById('accountErrorMsg');
+            if (errEl) errEl.classList.add('hidden');
+
+            if (activeAuthTab === 'login') {
+                loginBtn.className = 'py-2 rounded-xl text-xs font-bold transition bg-white text-rose-600 shadow-sm';
+                regBtn.className = 'py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900';
+                submitBtn.textContent = '🔑 Me connecter et charger mes données';
+            } else {
+                regBtn.className = 'py-2 rounded-xl text-xs font-bold transition bg-white text-violet-700 shadow-sm';
+                loginBtn.className = 'py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900';
+                submitBtn.textContent = '✨ Créer mon compte et sauvegarder';
+            }
+        }
+
+        async function handleAccountSubmit(event) {
+            event.preventDefault();
+            const emailInput = document.getElementById('accountEmailInput');
+            const passInput = document.getElementById('accountPasswordInput');
+            const errEl = document.getElementById('accountErrorMsg');
+            const submitBtn = document.getElementById('accountSubmitBtn');
+
+            const email = (emailInput.value || '').trim().toLowerCase();
+            const password = passInput.value || '';
+
+            if (!email || !password) return;
+            errEl.classList.add('hidden');
+
+            if (typeof window.authenticateUserAccount !== 'function') {
+                errEl.textContent = 'Connexion au serveur en cours, réessaie dans 1 seconde…';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Connexion…';
+
+            // Attend jusqu'à 2.5s que le serveur s'initialise si besoin, puis bascule sur le mode local si indisponible
+            let waitMs = 0;
+            while (typeof window.authenticateUserAccount !== 'function' && waitMs < 2500) {
+                await new Promise((r) => setTimeout(r, 150));
+                waitMs += 150;
+            }
+
+            try {
+                let res;
+                if (typeof window.authenticateUserAccount === 'function') {
+                    res = await window.authenticateUserAccount(activeAuthTab, email, password);
+                } else {
+                    res = await fallbackLocalAuthenticate(activeAuthTab, email, password);
+                }
+
+                if (!res.ok) {
+                    errEl.textContent = res.error || 'Erreur de connexion.';
+                    errEl.classList.remove('hidden');
+                } else {
+                    passInput.value = '';
+                    closeAccountModal();
+                    showToast(res.message || 'Connecté avec succès ! 🎉');
+                }
+            } catch (e) {
+                const res = await fallbackLocalAuthenticate(activeAuthTab, email, password);
+                if (res.ok) {
+                    passInput.value = '';
+                    closeAccountModal();
+                    showToast(res.message || 'Connecté ! 🎉');
+                } else {
+                    errEl.textContent = res.error || 'Erreur lors de la connexion.';
+                    errEl.classList.remove('hidden');
+                }
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+            }
+        }
+
+        // Secours local instantané si le réseau distant est bloqué ou lent
+        async function simpleHashFallback(str) {
+            if (window.crypto?.subtle) {
+                const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+                return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+            }
+            let h = 0;
+            for (let i = 0; i < str.length; i++) {
+                h = ((h << 5) - h) + str.charCodeAt(i);
+                h |= 0;
+            }
+            return 'h_' + Math.abs(h).toString(16);
+        }
+
+        async function fallbackLocalAuthenticate(mode, email, password) {
+            const cleanEmail = email.trim().toLowerCase();
+            const accountId = await simpleHashFallback('roue_acc_' + cleanEmail);
+            const passwordHash = await simpleHashFallback('roue_pwd_' + cleanEmail + '_' + password);
+            const localAccountsKey = 'roue_rev_local_accounts_v1';
+
+            let accounts = {};
+            try {
+                accounts = JSON.parse(localStorage.getItem(localAccountsKey) || '{}');
+            } catch (e) {}
+
+            if (mode === 'register') {
+                if (accounts[accountId]) {
+                    return { ok: false, error: 'Un compte existe déjà avec cet email. Clique sur « Se connecter ».' };
+                }
+                currentAccount = { email: cleanEmail, accountId, passwordHash };
+                accounts[accountId] = {
+                    email: cleanEmail,
+                    passwordHash,
+                    data: JSON.parse(JSON.stringify(appData))
+                };
+                try {
+                    localStorage.setItem(localAccountsKey, JSON.stringify(accounts));
+                    localStorage.setItem('roue_rev_account_session', JSON.stringify(currentAccount));
+                } catch (e) {}
+                updateAccountUI();
+                saveData(false);
+                return { ok: true, message: `Compte créé ! Tes roues sont sauvegardées sur ${cleanEmail} ✨` };
+            } else {
+                const found = accounts[accountId];
+                if (!found) {
+                    return { ok: false, error: 'Aucun compte trouvé avec cet email. Clique sur « Créer un compte ».' };
+                }
+                if (found.passwordHash !== passwordHash) {
+                    return { ok: false, error: 'Mot de passe incorrect.' };
+                }
+                currentAccount = { email: cleanEmail, accountId, passwordHash };
+                try {
+                    localStorage.setItem('roue_rev_account_session', JSON.stringify(currentAccount));
+                } catch (e) {}
+                if (found.data) {
+                    appData = ensureProgressIntegrity(found.data);
+                    drawAllWheels();
+                    updateCounts();
+                    renderConfigList();
+                    renderProgressSection();
+                }
+                updateAccountUI();
+                updateSaveBadge(`Enregistré sur ${cleanEmail} • ${appData.updatedAt || formatCurrentTime()}`, false);
+                return { ok: true, message: `Bon retour ${cleanEmail} ! Tes matières ont été chargées 🎉` };
+            }
+        }
+
+        function forceSyncNow() {
+            if (!currentAccount || typeof window.saveToCloudStorage !== 'function') return;
+            window.saveToCloudStorage(appData, true);
+            showToast(`Synchronisé avec ${currentAccount.email} 🔄✨`);
+        }
+
+        function logoutAccount() {
+            currentAccount = null;
+            try {
+                localStorage.removeItem('roue_rev_account_session');
+                document.cookie = 'roue_rev_acc=; path=/; max-age=0';
+            } catch (e) {}
+            updateAccountUI();
+            updateSaveBadge('Mode invité • Connecte-toi pour enregistrer', false);
+            closeAccountModal();
+            showToast('Tu es déconnecté(e) 👋');
+        }
+
+        // ==========================================
+        // 3. EFFETS SONORES (WEB AUDIO API)
+        // ==========================================
+        let audioCtx = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTickSound(pitch = 680) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.045);
+
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {}
+        }
+
+        function playWinChime() {
+            if (!soundEnabled) return;
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // Do5, Mi5, Sol5, Do6
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    const startTime = audioCtx.currentTime + idx * 0.085;
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, startTime);
+
+                    gain.gain.setValueAtTime(0.001, startTime);
+                    gain.gain.linearRampToValueAtTime(0.11, startTime + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.45);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(startTime);
+                    osc.stop(startTime + 0.48);
+                });
+            } catch (e) {}
+        }
+
+        function playTimerEndAlarm(isBreak = false) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+                const pattern = isBreak ? [587.33, 783.99, 587.33, 783.99] : [659.25, 880, 659.25, 880];
+                pattern.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    const startTime = audioCtx.currentTime + idx * 0.18;
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, startTime);
+
+                    gain.gain.setValueAtTime(0.13, startTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.3);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(startTime);
+                    osc.stop(startTime + 0.32);
+                });
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            updateSoundUI();
+            saveData(true);
+            if (soundEnabled) playTickSound(780);
+        }
+
+        function updateSoundUI() {
+            const icon = document.getElementById('soundIcon');
+            const label = document.getElementById('soundLabel');
+            if (icon) icon.textContent = soundEnabled ? '🔊' : '🔇';
+            if (label) label.textContent = soundEnabled ? 'Son activé' : 'Son coupé';
+        }
+
+        // ==========================================
+        // 4. DESSIN & PHYSIQUE DES 3 ROUES
+        // ==========================================
+        const wheelState = {
+            subject: {
+                canvasId: 'subjectWheelCanvas',
+                pointerId: 'pointerSubject',
+                angle: 0,
+                isSpinning: false,
+                selected: null,
+                centerEmoji: '📚',
+                ringColor: '#F43F5E'
+            },
+            duration: {
+                canvasId: 'durationWheelCanvas',
+                pointerId: 'pointerDuration',
+                angle: 0,
+                isSpinning: false,
+                selected: null,
+                centerEmoji: '⏳',
+                ringColor: '#8B5CF6'
+            },
+            break: {
+                canvasId: 'breakWheelCanvas',
+                pointerId: 'pointerBreak',
+                angle: 0,
+                isSpinning: false,
+                selected: null,
+                centerEmoji: '☕',
+                ringColor: '#14B8A6'
+            }
+        };
+
+        function getWheelItems(type) {
+            if (type === 'subject') return appData.subjects;
+            if (type === 'duration') return appData.durations;
+            return appData.breaks;
+        }
+
+        function drawWheel(type) {
+            const state = wheelState[type];
+            const canvas = document.getElementById(state.canvasId);
+            if (!canvas) return;
+
+            const items = getWheelItems(type);
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            const size = Math.max(220, Math.floor(rect.width || 290));
+
+            if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
+                canvas.width = size * dpr;
+                canvas.height = size * dpr;
+            }
+
+            const ctx = canvas.getContext('2d');
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, size, size);
+
+            const cx = size / 2;
+            const cy = size / 2;
+            const radius = size / 2 - 10;
+
+            // Halo extérieur
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = state.ringColor + '55';
+            ctx.stroke();
+
+            if (!items || items.length === 0) {
+                ctx.restore();
+                return;
+            }
+
+            const arc = (Math.PI * 2) / items.length;
+            const startOffset = -Math.PI / 2 + state.angle;
+
+            items.forEach((item, i) => {
+                const startAngle = startOffset + i * arc;
+                const endAngle = startAngle + arc;
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = item.color || '#FBCFE8';
+                ctx.fill();
+
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.stroke();
+
+                // Texte du segment
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(startAngle + arc / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#1E293B';
+
+                const maxTextWidth = radius * 0.64;
+                const fontSize = items.length > 8 ? 10.5 : (items.length > 6 ? 11.5 : 12.5);
+                ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+
+                let text = item.label;
+                while (ctx.measureText(text).width > maxTextWidth && text.length > 4) {
+                    text = text.slice(0, -2) + '…';
+                }
+                ctx.fillText(text, radius - 16, 0);
+                ctx.restore();
+            });
+
+            // Moyeu central
+            ctx.beginPath();
+            ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = state.ringColor;
+            ctx.stroke();
+
+            ctx.font = '16px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(state.centerEmoji, cx, cy + 1);
+
+            ctx.restore();
+        }
+
+        function drawAllWheels() {
+            drawWheel('subject');
+            drawWheel('duration');
+            drawWheel('break');
+        }
+
+        function getSelectedIndexAtPointer(type) {
+            const items = getWheelItems(type);
+            if (!items.length) return 0;
+            const arc = (Math.PI * 2) / items.length;
+            const normalizedAngle = ((wheelState[type].angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            const pointerRelative = ((Math.PI * 2) - normalizedAngle) % (Math.PI * 2);
+            return Math.floor(pointerRelative / arc) % items.length;
+        }
+
+        function spinWheel(type, onComplete) {
+            const state = wheelState[type];
+            const items = getWheelItems(type);
+            if (state.isSpinning || !items.length) return;
+
+            ensureAudioContext();
+            state.isSpinning = true;
+
+            const startAngle = state.angle;
+            const extraSpins = (5 + Math.random() * 3) * Math.PI * 2;
+            const randomOffset = Math.random() * Math.PI * 2;
+            const targetAngle = startAngle + extraSpins + randomOffset;
+            const durationMs = 3000 + Math.random() * 750;
+            const startTime = performance.now();
+
+            let lastSegmentIdx = getSelectedIndexAtPointer(type);
+            const pointerEl = document.getElementById(state.pointerId);
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / durationMs, 1);
+                // Ease-out quintic pour un ralentissement réaliste
+                const ease = 1 - Math.pow(1 - progress, 5);
+                state.angle = startAngle + (targetAngle - startAngle) * ease;
+                drawWheel(type);
+
+                const currentIdx = getSelectedIndexAtPointer(type);
+                if (currentIdx !== lastSegmentIdx) {
+                    lastSegmentIdx = currentIdx;
+                    playTickSound(type === 'subject' ? 660 : (type === 'duration' ? 740 : 820));
+                    if (pointerEl) {
+                        pointerEl.classList.add('tick');
+                        setTimeout(() => pointerEl.classList.remove('tick'), 75);
+                    }
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    state.isSpinning = false;
+                    const chosen = items[getSelectedIndexAtPointer(type)];
+                    state.selected = chosen;
+                    if (onComplete) onComplete(chosen);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        function handleWheelFinish() {
+            const subj = wheelState.subject.selected;
+            const dur = wheelState.duration.selected;
+            const brk = wheelState.break.selected;
+
+            if (subj) {
+                document.getElementById('selectedSubjectLabel').textContent = subj.label;
+            }
+            if (dur) {
+                document.getElementById('selectedDurationLabel').textContent = dur.label;
+                studyDurationSeconds = (dur.minutes || 45) * 60;
+            }
+            if (brk) {
+                document.getElementById('selectedBreakLabel').textContent = brk.label;
+                breakDurationSeconds = (brk.minutes || 10) * 60;
+                document.getElementById('breakPillMinutes').textContent = brk.minutes || 10;
+            }
+
+            if (subj || dur || brk) {
+                document.getElementById('resultPlaceholder').classList.add('hidden');
+                document.getElementById('resultActiveDisplay').classList.remove('hidden');
+
+                if (subj) {
+                    document.getElementById('resultSubjectText').textContent = subj.label;
+                    document.getElementById('resultColorDot').style.backgroundColor = subj.color;
+                }
+                if (dur) {
+                    document.getElementById('resultDurationText').textContent = dur.label;
+                }
+                if (brk) {
+                    document.getElementById('resultBreakText').textContent = brk.label;
+                }
+
+                const quote = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+                document.getElementById('encouragementText').textContent = quote;
+
+                // Réinitialise le chrono en mode Révision avec la nouvelle durée
+                setTimerMode('study', true);
+            }
+        }
+
+        function spinSingleWheel(type) {
+            if (wheelState[type].isSpinning) return;
+            spinWheel(type, () => {
+                handleWheelFinish();
+                playWinChime();
+                launchConfetti();
+            });
+        }
+
+        function spinAllWheels() {
+            if (wheelState.subject.isSpinning || wheelState.duration.isSpinning || wheelState.break.isSpinning) return;
+
+            let finishedCount = 0;
+            const onOneDone = () => {
+                finishedCount++;
+                if (finishedCount === 3) {
+                    handleWheelFinish();
+                    playWinChime();
+                    launchConfetti();
+                }
+            };
+
+            spinWheel('subject', onOneDone);
+            setTimeout(() => spinWheel('duration', onOneDone), 140);
+            setTimeout(() => spinWheel('break', onOneDone), 280);
+        }
+
+        // ==========================================
+        // 5. CONFETTIS PASTEL LÉGERS
+        // ==========================================
+        function launchConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#F43F5E', '#EC4899', '#8B5CF6', '#14B8A6', '#FBBF24', '#F9A8D4'];
+            const particles = Array.from({ length: 75 }, () => ({
+                x: Math.random() * canvas.width,
+                y: -20 - Math.random() * 120,
+                w: 6 + Math.random() * 6,
+                h: 8 + Math.random() * 8,
+                vx: (Math.random() - 0.5) * 4,
+                vy: 2.5 + Math.random() * 4.5,
+                rot: Math.random() * Math.PI * 2,
+                vRot: (Math.random() - 0.5) * 0.16,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            }));
+
+            let frame = 0;
+            function step() {
+                frame++;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let active = false;
+
+                particles.forEach((p) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vRot;
+                    if (p.y < canvas.height + 30) active = true;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+
+                if (active && frame < 190) {
+                    requestAnimationFrame(step);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            requestAnimationFrame(step);
+        }
+
+        // ==========================================
+        // 6. MINUTEUR DOUBLE MODE (RÉVISION / PAUSE)
+        // ==========================================
+        let timerMode = 'study'; // 'study' | 'break'
+        let studyDurationSeconds = 45 * 60;
+        let breakDurationSeconds = 10 * 60;
+        let remainingSeconds = studyDurationSeconds;
+        let timerInterval = null;
+        let isTimerRunning = false;
+
+        function formatMMSS(totalSec) {
+            const mins = Math.floor(Math.max(0, totalSec) / 60);
+            const secs = Math.max(0, totalSec) % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function setTimerMode(mode, silent = false) {
+            stopTimerInterval();
+            timerMode = mode === 'break' ? 'break' : 'study';
+            remainingSeconds = timerMode === 'study' ? studyDurationSeconds : breakDurationSeconds;
+
+            const studyBtn = document.getElementById('timerModeStudyBtn');
+            const breakBtn = document.getElementById('timerModeBreakBtn');
+            const titleLabel = document.getElementById('timerTitleLabel');
+            const progressBar = document.getElementById('timerProgressBar');
+
+            if (timerMode === 'study') {
+                studyBtn.className = 'py-1.5 px-3 rounded-full text-xs font-bold transition bg-rose-500 text-white shadow-xs';
+                breakBtn.className = 'py-1.5 px-3 rounded-full text-xs font-bold transition text-slate-300 hover:text-white';
+                titleLabel.textContent = 'Chrono Révision';
+                progressBar.className = 'h-full bg-gradient-to-r from-rose-400 via-pink-400 to-violet-400 rounded-full transition-all duration-500';
+            } else {
+                breakBtn.className = 'py-1.5 px-3 rounded-full text-xs font-bold transition bg-teal-500 text-white shadow-xs';
+                studyBtn.className = 'py-1.5 px-3 rounded-full text-xs font-bold transition text-slate-300 hover:text-white';
+                titleLabel.textContent = 'Chrono Pause';
+                progressBar.className = 'h-full bg-gradient-to-r from-teal-400 to-emerald-400 rounded-full transition-all duration-500';
+            }
+
+            updateTimerUI();
+            if (!silent) playTickSound(620);
+        }
+
+        function stopTimerInterval() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            isTimerRunning = false;
+        }
+
+        function toggleTimer() {
+            ensureAudioContext();
+            if (isTimerRunning) {
+                stopTimerInterval();
+                updateTimerUI();
+            } else {
+                if (remainingSeconds <= 0) {
+                    remainingSeconds = timerMode === 'study' ? studyDurationSeconds : breakDurationSeconds;
+                }
+                isTimerRunning = true;
+                updateTimerUI();
+                timerInterval = setInterval(() => {
+                    remainingSeconds--;
+                    updateTimerUI();
+
+                    if (remainingSeconds <= 0) {
+                        stopTimerInterval();
+                        handleTimerComplete();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            stopTimerInterval();
+            remainingSeconds = timerMode === 'study' ? studyDurationSeconds : breakDurationSeconds;
+            updateTimerUI();
+        }
+
+        function handleTimerComplete() {
+            if (timerMode === 'study') {
+                playTimerEndAlarm(false);
+
+                // Crédite automatiquement la durée révisée sur la matière active
+                const activeSubj = wheelState.subject.selected;
+                if (activeSubj && appData.progress?.[activeSubj.id]) {
+                    const addedHours = Math.round((studyDurationSeconds / 3600) * 100) / 100;
+                    appData.progress[activeSubj.id].hoursDone = Math.round(((appData.progress[activeSubj.id].hoursDone || 0) + addedHours) * 100) / 100;
+                    saveData(true);
+                    renderProgressSection();
+                    showToast(`Bravo ! +${addedHours}h ajoutée(s) à ${activeSubj.label} 🎉`);
+                } else {
+                    showToast('Session de révision terminée ! Bravo 🎉');
+                }
+
+                const autoBreak = document.getElementById('autoChainBreakCheckbox')?.checked;
+                if (autoBreak) {
+                    setTimeout(() => {
+                        setTimerMode('break', true);
+                        toggleTimer();
+                        showToast('Pause lancée automatiquement ☕');
+                    }, 900);
+                } else {
+                    updateTimerUI();
+                }
+            } else {
+                playTimerEndAlarm(true);
+                showToast('La pause est terminée, prête pour la suite ? ✨');
+                updateTimerUI();
+            }
+        }
+
+        function updateTimerUI() {
+            const display = document.getElementById('timerDisplay');
+            const badge = document.getElementById('timerStatusBadge');
+            const btn = document.getElementById('timerStartPauseBtn');
+            const bar = document.getElementById('timerProgressBar');
+
+            const total = timerMode === 'study' ? studyDurationSeconds : breakDurationSeconds;
+            const pct = total > 0 ? Math.max(0, Math.min(100, (remainingSeconds / total) * 100)) : 0;
+
+            if (display) display.textContent = formatMMSS(remainingSeconds);
+            if (bar) bar.style.width = `${pct}%`;
+
+            if (isTimerRunning) {
+                if (badge) badge.textContent = 'En cours…';
+                if (btn) btn.textContent = '⏸ Pause';
+            } else if (remainingSeconds <= 0) {
+                if (badge) badge.textContent = 'Terminé !';
+                if (btn) btn.textContent = '↺ Recommencer';
+            } else {
+                if (badge) badge.textContent = 'En attente';
+                if (btn) btn.textContent = '▶ Démarrer le chrono';
+            }
+        }
+
+        function saveAutoChainPref() {
+            saveData(true);
+        }
+
+        // ==========================================
+        // 7. PROGRESSION PAR MATIÈRE & DÉCOMPTE EXAMENS
+        // ==========================================
+        function formatCountdown(examDateStr) {
+            if (!examDateStr) return { text: 'Date non définie', passed: false, days: null, hours: null };
+            const target = new Date(examDateStr).getTime();
+            if (isNaN(target)) return { text: 'Date invalide', passed: false, days: null, hours: null };
+
+            const diffMs = target - Date.now();
+            if (diffMs <= 0) {
+                return { text: 'Épreuve passée ✓', passed: true, days: 0, hours: 0 };
+            }
+            const totalHours = Math.floor(diffMs / (1000 * 60 * 60));
+            const days = Math.floor(totalHours / 24);
+            const hours = totalHours % 24;
+            return {
+                text: `Dans ${days}j ${hours}h`,
+                passed: false,
+                days,
+                hours
+            };
+        }
+
+        function formatHoursDisplay(hours) {
+            const val = Number(hours) || 0;
+            if (val === 0) return '0 h';
+            const whole = Math.floor(val);
+            const mins = Math.round((val - whole) * 60);
+            if (mins === 0) return `${whole} h`;
+            if (whole === 0) return `${mins} min`;
+            return `${whole}h${String(mins).padStart(2, '0')}`;
+        }
+
+        function applyGlobalExamDate(dateStr) {
+            if (!dateStr) return;
+            appData.globalExamDate = dateStr;
+            appData.subjects.forEach((s) => {
+                if (!appData.progress[s.id]) {
+                    appData.progress[s.id] = { mode: 'hours', hoursDone: 0, chaptersDone: 0, chaptersTotal: 10, examDate: dateStr };
+                } else {
+                    appData.progress[s.id].examDate = dateStr;
+                }
+            });
+            saveData(false);
+            renderProgressSection();
+            showToast('Date d’examen appliquée à toutes les matières 📅');
+        }
+
+        function quickAdjustSubjectProgress(subjectId, delta) {
+            const p = appData.progress?.[subjectId];
+            if (!p) return;
+            if (p.mode === 'chapters') {
+                p.chaptersDone = Math.max(0, Math.min(p.chaptersTotal || 10, (p.chaptersDone || 0) + delta));
+            } else {
+                p.hoursDone = Math.max(0, Math.round(((p.hoursDone || 0) + delta) * 100) / 100);
+            }
+            saveData(false);
+            renderProgressSection();
+        }
+
+        function renderProgressSection() {
+            ensureProgressIntegrity(appData);
+
+            const globalInput = document.getElementById('globalExamDateInput');
+            if (globalInput && appData.globalExamDate && !globalInput.value) {
+                globalInput.value = appData.globalExamDate;
+            }
+
+            // Calcul des indicateurs globaux
+            let totalHoursStudied = 0;
+            let totalChaptersDone = 0;
+            let totalChaptersAll = 0;
+            let nearestCountdown = null;
+
+            appData.subjects.forEach((s) => {
+                const p = appData.progress[s.id];
+                totalHoursStudied += Number(p.hoursDone) || 0;
+                if (p.mode === 'chapters') {
+                    totalChaptersDone += Number(p.chaptersDone) || 0;
+                    totalChaptersAll += Number(p.chaptersTotal) || 0;
+                }
+                if (p.examDate) {
+                    const ts = new Date(p.examDate).getTime();
+                    if (!isNaN(ts) && ts > Date.now()) {
+                        if (nearestCountdown === null || ts < nearestCountdown) {
+                            nearestCountdown = ts;
+                        }
+                    }
+                }
+            });
+
+            const summaryBar = document.getElementById('progressSummaryBar');
+            if (summaryBar) {
+                let nextExamStr = 'Aucune date à venir';
+                if (nearestCountdown !== null) {
+                    const diffH = Math.floor((nearestCountdown - Date.now()) / (1000 * 60 * 60));
+                    nextExamStr = `${Math.floor(diffH / 24)} jours et ${diffH % 24}h`;
+                }
+
+                summaryBar.innerHTML = `
+                    <div class="p-3.5 rounded-2xl bg-violet-50/80 border border-violet-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-violet-600">Total révisé</p>
+                            <p class="text-lg font-extrabold text-slate-800">${formatHoursDisplay(totalHoursStudied)}</p>
+                        </div>
+                        <span class="text-2xl">⏱️</span>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-rose-50/80 border border-rose-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Prochaine épreuve</p>
+                            <p class="text-lg font-extrabold text-slate-800">${nextExamStr}</p>
+                        </div>
+                        <span class="text-2xl">⏳</span>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-teal-50/80 border border-teal-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-teal-600">Matières suivies</p>
+                            <p class="text-lg font-extrabold text-slate-800">${appData.subjects.length} matières${totalChaptersAll > 0 ? ` • ${totalChaptersDone}/${totalChaptersAll} chap.` : ''}</p>
+                        </div>
+                        <span class="text-2xl">🎯</span>
+                    </div>
+                `;
+            }
+
+            const listEl = document.getElementById('subjectProgressList');
+            if (!listEl) return;
+
+            listEl.innerHTML = appData.subjects.map((s) => {
+                const p = appData.progress[s.id];
+                const countdown = formatCountdown(p.examDate);
+
+                let progressDetailHtml = '';
+                let quickBtnsHtml = '';
+
+                if (p.mode === 'chapters') {
+                    const done = p.chaptersDone || 0;
+                    const total = Math.max(1, p.chaptersTotal || 10);
+                    const pct = Math.min(100, Math.round((done / total) * 100));
+                    const remaining = Math.max(0, total - done);
+
+                    progressDetailHtml = `
+                        <div class="flex items-center gap-3 flex-1 min-w-[180px]">
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between text-xs mb-1">
+                                    <span class="font-bold text-rose-700">📖 ${done} / ${total} chapitres (${pct}%)</span>
+                                    <span class="text-[11px] text-slate-500">${remaining > 0 ? `${remaining} restant(s)` : 'Terminé ✨'}</span>
+                                </div>
+                                <div class="w-full h-2 bg-rose-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-rose-400 to-pink-500 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    quickBtnsHtml = `
+                        <button onclick="quickAdjustSubjectProgress('${s.id}', 1)" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-bold transition" title="Ajouter 1 chapitre révisé">
+                            +1 chap.
+                        </button>
+                    `;
+                } else {
+                    const hrs = Number(p.hoursDone) || 0;
+                    let rhythmInfo = '';
+                    if (!countdown.passed && countdown.days !== null) {
+                        const totalDaysLeft = Math.max(1, countdown.days + countdown.hours / 24);
+                        const avgPerDay = hrs / totalDaysLeft;
+                        rhythmInfo = hrs > 0 ? ` • ≈ ${avgPerDay.toFixed(1)}h/j d'avance` : '';
+                    }
+
+                    progressDetailHtml = `
+                        <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+                            <span class="px-3 py-1 rounded-full bg-violet-50 border border-violet-200/70 text-violet-800 text-xs font-bold">
+                                ⏱️ ${formatHoursDisplay(hrs)} révisées
+                            </span>
+                            <span class="text-[11px] text-slate-400 hidden sm:inline">${rhythmInfo}</span>
+                        </div>
+                    `;
+                    quickBtnsHtml = `
+                        <button onclick="quickAdjustSubjectProgress('${s.id}', 0.5)" class="px-2.5 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200/80 text-xs font-bold transition" title="Ajouter 30 minutes">
+                            +30m
+                        </button>
+                        <button onclick="quickAdjustSubjectProgress('${s.id}', 1)" class="px-2.5 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200/80 text-xs font-bold transition" title="Ajouter 1 heure">
+                            +1h
+                        </button>
+                    `;
+                }
+
+                return `
+                    <div class="px-4 py-3.5 hover:bg-rose-50/30 transition flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0 lg:w-1/3">
+                            <span class="w-3.5 h-3.5 rounded-full shrink-0 shadow-2xs" style="background-color: ${s.color}"></span>
+                            <span class="font-bold text-slate-800 text-sm truncate">${escapeHtml(s.label)}</span>
+                        </div>
+
+                        ${progressDetailHtml}
+
+                        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${countdown.passed ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-800 border border-amber-200/70'}">
+                                ⏳ ${countdown.text}
+                            </span>
+
+                            <div class="flex items-center gap-1.5">
+                                ${quickBtnsHtml}
+                                <button onclick="openEditProgressModal('${s.id}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold shadow-2xs transition flex items-center gap-1">
+                                    <span>✏️</span>
+                                    <span>Modifier</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openEditProgressModal(subjectId) {
+            const subj = appData.subjects.find((s) => s.id === subjectId);
+            const prog = appData.progress?.[subjectId];
+            if (!subj || !prog) return;
+
+            document.getElementById('modalSubjectId').value = subjectId;
+            document.getElementById('modalSubjectTitle').textContent = subj.label;
+            document.getElementById('modalSubjectDot').style.backgroundColor = subj.color;
+
+            document.getElementById('modalHoursInput').value = prog.hoursDone || 0;
+            document.getElementById('modalChaptersDoneInput').value = prog.chaptersDone || 0;
+            document.getElementById('modalChaptersTotalInput').value = prog.chaptersTotal || 10;
+            document.getElementById('modalExamDateInput').value = prog.examDate || '';
+
+            setModalTrackingMode(prog.mode || 'hours');
+
+            const modal = document.getElementById('editProgressModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditProgressModal() {
+            const modal = document.getElementById('editProgressModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        let currentModalMode = 'hours';
+        function setModalTrackingMode(mode) {
+            currentModalMode = mode === 'chapters' ? 'chapters' : 'hours';
+            const hoursBtn = document.getElementById('modalModeHoursBtn');
+            const chapBtn = document.getElementById('modalModeChaptersBtn');
+            const hoursFields = document.getElementById('modalHoursFields');
+            const chapFields = document.getElementById('modalChaptersFields');
+
+            if (currentModalMode === 'hours') {
+                hoursBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-violet-700 shadow-xs';
+                chapBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900';
+                hoursFields.classList.remove('hidden');
+                chapFields.classList.add('hidden');
+            } else {
+                chapBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold transition bg-white text-rose-600 shadow-xs';
+                hoursBtn.className = 'py-2 px-3 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900';
+                chapFields.classList.remove('hidden');
+                hoursFields.classList.add('hidden');
+            }
+        }
+
+        function adjustModalHours(delta) {
+            const input = document.getElementById('modalHoursInput');
+            const current = parseFloat(input.value) || 0;
+            input.value = Math.max(0, Math.round((current + delta) * 100) / 100);
+        }
+
+        function saveEditProgressModal(event) {
+            event.preventDefault();
+            const subjectId = document.getElementById('modalSubjectId').value;
+            const prog = appData.progress?.[subjectId];
+            if (!prog) return;
+
+            prog.mode = currentModalMode;
+            prog.hoursDone = Math.max(0, parseFloat(document.getElementById('modalHoursInput').value) || 0);
+            prog.chaptersDone = Math.max(0, parseInt(document.getElementById('modalChaptersDoneInput').value, 10) || 0);
+            prog.chaptersTotal = Math.max(1, parseInt(document.getElementById('modalChaptersTotalInput').value, 10) || 10);
+            prog.examDate = document.getElementById('modalExamDateInput').value || '';
+
+            saveData(false);
+            renderProgressSection();
+            closeEditProgressModal();
+            showToast('Progression mise à jour ✨');
+        }
+
+        // ==========================================
+        // 8. PERSONNALISATION DES 3 ROUES
+        // ==========================================
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function updateCounts() {
+            const sLen = appData.subjects.length;
+            const dLen = appData.durations.length;
+            const bLen = appData.breaks.length;
+
+            document.getElementById('subjectCountBadge').textContent = `${sLen} matière${sLen > 1 ? 's' : ''}`;
+            document.getElementById('durationCountBadge').textContent = `${dLen} durée${dLen > 1 ? 's' : ''}`;
+            document.getElementById('breakCountBadge').textContent = `${bLen} pause${bLen > 1 ? 's' : ''}`;
+
+            document.getElementById('tabSubjectCount').textContent = sLen;
+            document.getElementById('tabDurationCount').textContent = dLen;
+            document.getElementById('tabBreakCount').textContent = bLen;
+        }
+
+        function switchConfigTab(tab) {
+            activeConfigTab = tab;
+            const tabs = {
+                subject: { btn: 'tabSubjectBtn', activeClass: 'flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-rose-600 shadow-xs' },
+                duration: { btn: 'tabDurationBtn', activeClass: 'flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-violet-600 shadow-xs' },
+                break: { btn: 'tabBreakBtn', activeClass: 'flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-teal-600 shadow-xs' }
+            };
+            const inactiveClass = 'flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
+
+            Object.keys(tabs).forEach((key) => {
+                const el = document.getElementById(tabs[key].btn);
+                if (el) el.className = key === tab ? tabs[key].activeClass : inactiveClass;
+            });
+
+            const inputLabel = document.getElementById('addInputLabel');
+            const inputEl = document.getElementById('newItemText');
+            const minutesWrap = document.getElementById('minutesInputWrapper');
+            const colorInput = document.getElementById('newItemColor');
+
+            if (tab === 'subject') {
+                inputLabel.textContent = 'Nouvelle matière';
+                inputEl.placeholder = 'Ex : Droit des contrats publics';
+                minutesWrap.classList.add('hidden');
+                colorInput.value = '#F9A8D4';
+            } else if (tab === 'duration') {
+                inputLabel.textContent = 'Libellé de la durée (ex : 50 min)';
+                inputEl.placeholder = 'Ex : 50 min';
+                minutesWrap.classList.remove('hidden');
+                document.getElementById('newItemMinutes').value = 50;
+                colorInput.value = '#DDD6FE';
+            } else {
+                inputLabel.textContent = 'Libellé de la pause (ex : 12 min)';
+                inputEl.placeholder = 'Ex : 12 min';
+                minutesWrap.classList.remove('hidden');
+                document.getElementById('newItemMinutes').value = 10;
+                colorInput.value = '#99F6E4';
+            }
+
+            renderConfigList();
+        }
+
+        function renderConfigList() {
+            const listEl = document.getElementById('configItemsList');
+            if (!listEl) return;
+
+            const items = getWheelItems(activeConfigTab);
+            const hasMinutes = activeConfigTab === 'duration' || activeConfigTab === 'break';
+
+            listEl.innerHTML = items.map((item, idx) => `
+                <div class="flex items-center gap-2.5 p-3 rounded-2xl bg-white/95 border border-rose-100 shadow-2xs">
+                    <input type="color" value="${item.color || '#F9A8D4'}"
+                           onchange="updateItemColor('${activeConfigTab}', ${idx}, this.value)"
+                           class="w-9 h-9 rounded-xl cursor-pointer border border-slate-200 p-0.5 shrink-0" title="Changer la couleur">
+
+                    <input type="text" value="${escapeHtml(item.label)}" maxlength="60"
+                           oninput="updateItemLabel('${activeConfigTab}', ${idx}, this.value, true)"
+                           onchange="updateItemLabel('${activeConfigTab}', ${idx}, this.value, false)"
+                           class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-slate-50/80 border border-transparent focus:border-rose-200 focus:bg-white text-sm font-semibold text-slate-800 focus:outline-none">
+
+                    ${hasMinutes ? `
+                        <div class="flex items-center gap-1 shrink-0">
+                            <input type="number" min="1" max="300" value="${item.minutes || 15}"
+                                   onchange="updateItemMinutes('${activeConfigTab}', ${idx}, this.value)"
+                                   class="w-16 px-2 py-1.5 rounded-xl bg-slate-50/80 border border-slate-200/70 text-xs font-bold text-slate-700 text-center focus:outline-none focus:ring-2 focus:ring-violet-300">
+                            <span class="text-[11px] font-semibold text-slate-400">m</span>
+                        </div>
+                    ` : ''}
+
+                    <button type="button" onclick="deleteConfigItem('${activeConfigTab}', ${idx})"
+                            class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0" title="Supprimer">
+                        🗑️
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function handleAddItem(event) {
+            event.preventDefault();
+            const textInput = document.getElementById('newItemText');
+            const colorInput = document.getElementById('newItemColor');
+            const minsInput = document.getElementById('newItemMinutes');
+
+            const label = (textInput.value || '').trim();
+            if (!label) return;
+
+            const color = colorInput.value || '#F9A8D4';
+            const newId = activeConfigTab[0] + '_' + Date.now();
+
+            if (activeConfigTab === 'subject') {
+                appData.subjects.push({ id: newId, label, color });
+                appData.progress[newId] = {
+                    mode: 'hours',
+                    hoursDone: 0,
+                    chaptersDone: 0,
+                    chaptersTotal: 10,
+                    examDate: appData.globalExamDate || getDefaultExamDateISO()
+                };
+            } else if (activeConfigTab === 'duration') {
+                const minutes = Math.max(1, Math.min(300, parseInt(minsInput.value, 10) || 30));
+                appData.durations.push({ id: newId, label, minutes, color });
+            } else {
+                const minutes = Math.max(1, Math.min(300, parseInt(minsInput.value, 10) || 10));
+                appData.breaks.push({ id: newId, label, minutes, color });
+            }
+
+            textInput.value = '';
+            saveData(false);
+            drawAllWheels();
+            updateCounts();
+            renderConfigList();
+            if (activeConfigTab === 'subject') renderProgressSection();
+            showToast('Élément ajouté et sauvegardé ✨');
+        }
+
+        function updateItemLabel(type, idx, newVal, isLiveInput = false) {
+            const items = getWheelItems(type);
+            if (!items[idx]) return;
+            const trimmed = newVal.trim();
+            if (!trimmed && !isLiveInput) {
+                renderConfigList();
+                return;
+            }
+            if (trimmed) {
+                items[idx].label = trimmed;
+                drawWheel(type);
+                if (type === 'subject') renderProgressSection();
+                saveData(isLiveInput);
+            }
+        }
+
+        function updateItemColor(type, idx, newColor) {
+            const items = getWheelItems(type);
+            if (!items[idx]) return;
+            items[idx].color = newColor;
+            drawWheel(type);
+            if (type === 'subject') renderProgressSection();
+            saveData(false);
+        }
+
+        function updateItemMinutes(type, idx, newMinutes) {
+            const items = getWheelItems(type);
+            if (!items[idx]) return;
+            items[idx].minutes = Math.max(1, Math.min(300, parseInt(newMinutes, 10) || 15));
+            saveData(false);
+        }
+
+        function deleteConfigItem(type, idx) {
+            const items = getWheelItems(type);
+            if (items.length <= 2) {
+                showToast('Il faut au moins 2 éléments sur une roue ! 🌸');
+                return;
+            }
+            const removed = items.splice(idx, 1)[0];
+            if (type === 'subject' && removed?.id && appData.progress) {
+                delete appData.progress[removed.id];
+            }
+            saveData(false);
+            drawAllWheels();
+            updateCounts();
+            renderConfigList();
+            if (type === 'subject') renderProgressSection();
+            showToast('Élément supprimé');
+        }
+
+        // ==========================================
+        // 9. EXPORT / IMPORT JSON & RÉINITIALISATION
+        // ==========================================
+        function openTransferModal() {
+            const exportArea = document.getElementById('exportBackupTextarea');
+            if (exportArea) {
+                exportArea.value = JSON.stringify(appData, null, 2);
+            }
+            const modal = document.getElementById('transferModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTransferModal() {
+            const modal = document.getElementById('transferModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyBackupCode() {
+            const exportArea = document.getElementById('exportBackupTextarea');
+            if (!exportArea) return;
+            exportArea.select();
+            document.execCommand('copy');
+            showToast('Code JSON copié dans le presse-papiers 📋');
+        }
+
+        function downloadBackupFile() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `roue-revisions-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Fichier JSON téléchargé ⬇️');
+        }
+
+        function applyImportedJson(rawText) {
+            try {
+                const parsed = JSON.parse(rawText);
+                if (!parsed?.subjects?.length || !parsed?.durations?.length || !parsed?.breaks?.length) {
+                    showToast('Format de sauvegarde invalide ❌');
+                    return;
+                }
+                appData = ensureProgressIntegrity(parsed);
+                saveData(false);
+                drawAllWheels();
+                updateCounts();
+                renderConfigList();
+                renderProgressSection();
+                closeTransferModal();
+                showToast('Sauvegarde restaurée avec succès ! 🎉');
+            } catch (e) {
+                showToast('Impossible de lire ce code JSON ❌');
+            }
+        }
+
+        function importFromTextarea() {
+            const val = document.getElementById('importBackupTextarea')?.value || '';
+            if (val.trim()) applyImportedJson(val.trim());
+        }
+
+        function handleImportFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => applyImportedJson(e.target?.result || '');
+            reader.readAsText(file);
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetDefaults() {
+            const defaultExamDate = getDefaultExamDateISO();
+            const freshSubjects = JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
+            appData = {
+                subjects: freshSubjects,
+                durations: JSON.parse(JSON.stringify(DEFAULT_DURATIONS)),
+                breaks: JSON.parse(JSON.stringify(DEFAULT_BREAKS)),
+                progress: createDefaultProgress(freshSubjects, defaultExamDate),
+                globalExamDate: defaultExamDate,
+                preferences: { soundEnabled: true, autoChainBreak: true },
+                updatedAt: formatCurrentTime(),
+                updatedTimestamp: Date.now()
+            };
+            saveData(false);
+            drawAllWheels();
+            updateCounts();
+            renderConfigList();
+            renderProgressSection();
+            closeResetModal();
+            showToast('Listes par défaut restaurées ↺');
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'px-4 py-3 rounded-2xl bg-slate-900/95 text-white text-xs sm:text-sm font-semibold shadow-xl border border-white/10 transition-all duration-300 translate-y-2 opacity-0';
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ==========================================
+        // 10. INITIALISATION AU CHARGEMENT
+        // ==========================================
+        window.addEventListener('resize', drawAllWheels);
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateSoundUI();
+            const autoChainEl = document.getElementById('autoChainBreakCheckbox');
+            if (autoChainEl && appData.preferences?.autoChainBreak !== undefined) {
+                autoChainEl.checked = appData.preferences.autoChainBreak;
+            }
+
+            if (appData.updatedAt && currentAccount) {
+                updateSaveBadge(`Enregistré sur ${currentAccount.email} • ${appData.updatedAt}`, false);
+            }
+
+            updateAccountUI();
+            drawAllWheels();
+            updateCounts();
+            switchConfigTab('subject');
+            renderProgressSection();
+            updateTimerUI();
+
+            setInterval(() => {
+                renderProgressSection();
+            }, 60000);
+        });
+    </script>
+
+    <!-- Synchronisation Cloud par Compte Email + Mot de passe -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        async function sha256Hex(str) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(str);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function persistSessionHint(sessionObj) {
+            try {
+                localStorage.setItem('roue_rev_account_session', JSON.stringify(sessionObj));
+            } catch (e) {}
+            try {
+                const encoded = encodeURIComponent(JSON.stringify(sessionObj));
+                document.cookie = `roue_rev_acc=${encoded}; path=/; max-age=31536000; SameSite=Lax`;
+            } catch (e) {}
+        }
+
+        function readSessionHint() {
+            try {
+                const raw = localStorage.getItem('roue_rev_account_session');
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            try {
+                const match = document.cookie.split('; ').find((row) => row.startsWith('roue_rev_acc='));
+                if (match) return JSON.parse(decodeURIComponent(match.split('=')[1]));
+            } catch (e) {}
+            return null;
+        }
+
+        async function initAccountCloudSync() {
+            try {
+                if (typeof __firebase_config === 'undefined') return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                if (!auth.currentUser) return;
+
+                function applyCloudPayloadToApp(cloudData, email) {
+                    if (!cloudData?.subjects?.length || !cloudData?.durations?.length || !cloudData?.breaks?.length) return;
+                    appData.subjects = cloudData.subjects;
+                    appData.durations = cloudData.durations;
+                    appData.breaks = cloudData.breaks;
+                    if (cloudData.progress) appData.progress = cloudData.progress;
+                    if (cloudData.globalExamDate !== undefined) appData.globalExamDate = cloudData.globalExamDate;
+                    if (cloudData.preferences) appData.preferences = cloudData.preferences;
+                    if (cloudData.updatedAt) appData.updatedAt = cloudData.updatedAt;
+                    if (cloudData.updatedTimestamp) appData.updatedTimestamp = cloudData.updatedTimestamp;
+
+                    ensureProgressIntegrity(appData);
+                    try {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                    } catch (e) {}
+                    writeCookieState(buildCompactState());
+                    syncUrlHash();
+                    drawAllWheels();
+                    updateCounts();
+                    renderConfigList();
+                    renderProgressSection();
+                    updateSaveBadge(`Enregistré sur ${email} • ${appData.updatedAt || formatCurrentTime()}`, false);
+                }
+
+                window.saveToCloudStorage = async (dataToSave, showFeedback = false) => {
+                    if (!auth.currentUser || !currentAccount) return;
+                    try {
+                        const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_wheel_accounts', currentAccount.accountId);
+                        await setDoc(profileRef, {
+                            email: currentAccount.email,
+                            passwordHash: currentAccount.passwordHash,
+                            subjects: dataToSave.subjects,
+                            durations: dataToSave.durations,
+                            breaks: dataToSave.breaks,
+                            progress: dataToSave.progress || {},
+                            globalExamDate: dataToSave.globalExamDate || '',
+                            preferences: dataToSave.preferences || {},
+                            updatedAt: dataToSave.updatedAt || formatCurrentTime(),
+                            updatedTimestamp: dataToSave.updatedTimestamp || Date.now()
+                        });
+                        if (showFeedback) {
+                            updateSaveBadge(`Enregistré sur ${currentAccount.email} • ${formatCurrentTime()}`, true);
+                        }
+                    } catch (err) {
+                        console.warn('Erreur sauvegarde compte:', err);
+                    }
+                };
+
+                window.authenticateUserAccount = async (mode, email, password) => {
+                    if (!auth.currentUser) {
+                        return await fallbackLocalAuthenticate(mode, email, password);
+                    }
+                    const cleanEmail = email.trim().toLowerCase();
+                    const accountId = await sha256Hex('roue_acc_' + cleanEmail);
+                    const passwordHash = await sha256Hex('roue_pwd_' + cleanEmail + '_' + password);
+
+                    try {
+                        const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_wheel_accounts', accountId);
+                        const snap = await getDoc(profileRef);
+
+                        if (mode === 'register') {
+                            if (snap.exists()) {
+                                return { ok: false, error: 'Un compte existe déjà avec cet email. Clique sur « Se connecter ».' };
+                            }
+                            currentAccount = { email: cleanEmail, accountId, passwordHash };
+                            persistSessionHint(currentAccount);
+                            updateAccountUI();
+                            appData.updatedAt = formatCurrentTime();
+                            appData.updatedTimestamp = Date.now();
+                            await window.saveToCloudStorage(appData, true);
+                            return { ok: true, message: `Compte créé ! Tes roues sont sauvegardées sur ${cleanEmail} ✨` };
+                        } else {
+                            if (!snap.exists()) {
+                                return { ok: false, error: 'Aucun compte trouvé avec cet email. Clique sur « Créer un compte ».' };
+                            }
+                            const data = snap.data();
+                            if (data.passwordHash !== passwordHash) {
+                                return { ok: false, error: 'Mot de passe incorrect.' };
+                            }
+                            currentAccount = { email: cleanEmail, accountId, passwordHash };
+                            persistSessionHint(currentAccount);
+                            updateAccountUI();
+                            applyCloudPayloadToApp(data, cleanEmail);
+                            return { ok: true, message: `Bon retour ! Tes matières ont été chargées 🎉` };
+                        }
+                    } catch (cloudErr) {
+                        console.warn('Bascule sur sauvegarde locale:', cloudErr);
+                        return await fallbackLocalAuthenticate(mode, email, password);
+                    }
+                };
+
+                // Reconnexion automatique si une session valide existe
+                const savedSession = readSessionHint();
+                if (savedSession?.accountId && savedSession?.passwordHash && savedSession?.email) {
+                    const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'user_wheel_accounts', savedSession.accountId);
+                    const snap = await getDoc(profileRef);
+                    if (snap.exists() && snap.data().passwordHash === savedSession.passwordHash) {
+                        currentAccount = savedSession;
+                        updateAccountUI();
+                        applyCloudPayloadToApp(snap.data(), savedSession.email);
+                    }
+                }
+            } catch (e) {
+                console.warn('Erreur initialisation compte cloud:', e);
+            }
+        }
+
+        initAccountCloudSync();
+    </script>
+</body>
+</html>
